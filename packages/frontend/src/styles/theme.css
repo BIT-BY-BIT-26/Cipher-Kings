@@ -1,0 +1,294 @@
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --font-size: 16px;
+  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Medical Blue primary palette */
+  --background: #F8FAFB;
+  --foreground: #0F172A;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+  --primary: #0066FF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1F5F9;
+  --secondary-foreground: #1E293B;
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+  --accent: #EFF6FF;
+  --accent-foreground: #1E40AF;
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
+  --border: #E2E8F0;
+  --input: transparent;
+  --input-background: #F1F5F9;
+  --switch-background: #CBD5E1;
+  --ring: #0066FF;
+
+  /* MediChain semantic colors */
+  --mc-blue: #0066FF;
+  --mc-blue-light: #EFF6FF;
+  --mc-blue-dark: #1E40AF;
+  --mc-teal: #0D9488;
+  --mc-teal-light: #F0FDFA;
+  --mc-teal-dark: #115E59;
+  --mc-amber: #F59E0B;
+  --mc-amber-light: #FFFBEB;
+  --mc-amber-dark: #92400E;
+  --mc-red: #EF4444;
+  --mc-red-light: #FEF2F2;
+  --mc-red-dark: #991B1B;
+  --mc-green: #10B981;
+  --mc-green-light: #ECFDF5;
+  --mc-purple: #8B5CF6;
+  --mc-purple-light: #F5F3FF;
+
+  /* Neutral greys */
+  --mc-gray-50: #F8FAFC;
+  --mc-gray-100: #F1F5F9;
+  --mc-gray-200: #E2E8F0;
+  --mc-gray-300: #CBD5E1;
+  --mc-gray-400: #94A3B8;
+  --mc-gray-500: #64748B;
+  --mc-gray-600: #475569;
+  --mc-gray-700: #334155;
+  --mc-gray-800: #1E293B;
+  --mc-gray-900: #0F172A;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.06), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+  --shadow-xl: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+
+  /* Radii */
+  --radius: 0.5rem;
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-full: 9999px;
+
+  /* Chart colors */
+  --chart-1: #0066FF;
+  --chart-2: #0D9488;
+  --chart-3: #F59E0B;
+  --chart-4: #8B5CF6;
+  --chart-5: #EF4444;
+
+  /* Font weight */
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Sidebar */
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0F172A;
+  --sidebar-primary: #0066FF;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EFF6FF;
+  --sidebar-accent-foreground: #1E40AF;
+  --sidebar-border: #E2E8F0;
+  --sidebar-ring: #0066FF;
+}
+
+.dark {
+  --background: #0B1120;
+  --foreground: #F1F5F9;
+  --card: #1E293B;
+  --card-foreground: #F1F5F9;
+  --popover: #1E293B;
+  --popover-foreground: #F1F5F9;
+  --primary: #3B82F6;
+  --primary-foreground: #FFFFFF;
+  --secondary: #1E293B;
+  --secondary-foreground: #F1F5F9;
+  --muted: #1E293B;
+  --muted-foreground: #94A3B8;
+  --accent: #1E3A5F;
+  --accent-foreground: #93C5FD;
+  --destructive: #DC2626;
+  --destructive-foreground: #FEE2E2;
+  --border: #334155;
+  --input: #334155;
+  --input-background: #1E293B;
+  --switch-background: #475569;
+  --ring: #3B82F6;
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+
+  --mc-blue: #3B82F6;
+  --mc-blue-light: #1E3A5F;
+  --mc-teal: #2DD4BF;
+  --mc-teal-light: #0F2D2A;
+  --mc-amber: #FBBF24;
+  --mc-amber-light: #2D2006;
+  --mc-red: #F87171;
+  --mc-red-light: #2D1010;
+  --mc-green: #34D399;
+  --mc-green-light: #0D2D1F;
+  --mc-purple: #A78BFA;
+  --mc-purple-light: #1E1640;
+
+  --mc-gray-50: #0F172A;
+  --mc-gray-100: #1E293B;
+  --mc-gray-200: #334155;
+  --mc-gray-300: #475569;
+  --mc-gray-400: #64748B;
+  --mc-gray-500: #94A3B8;
+  --mc-gray-600: #CBD5E1;
+  --mc-gray-700: #E2E8F0;
+  --mc-gray-800: #F1F5F9;
+  --mc-gray-900: #F8FAFC;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -4px rgba(0, 0, 0, 0.2);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+
+  --chart-1: #3B82F6;
+  --chart-2: #2DD4BF;
+  --chart-3: #FBBF24;
+  --chart-4: #A78BFA;
+  --chart-5: #F87171;
+
+  --sidebar: #0F172A;
+  --sidebar-foreground: #F1F5F9;
+  --sidebar-primary: #3B82F6;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #1E293B;
+  --sidebar-accent-foreground: #93C5FD;
+  --sidebar-border: #334155;
+  --sidebar-ring: #3B82F6;
+}
+
+@theme inline {
+  --font-family-sans: var(--font-family);
+  --font-family-mono: var(--font-mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-background: var(--input-background);
+  --color-switch-background: var(--switch-background);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-mc-blue: var(--mc-blue);
+  --color-mc-blue-light: var(--mc-blue-light);
+  --color-mc-blue-dark: var(--mc-blue-dark);
+  --color-mc-teal: var(--mc-teal);
+  --color-mc-teal-light: var(--mc-teal-light);
+  --color-mc-teal-dark: var(--mc-teal-dark);
+  --color-mc-amber: var(--mc-amber);
+  --color-mc-amber-light: var(--mc-amber-light);
+  --color-mc-amber-dark: var(--mc-amber-dark);
+  --color-mc-red: var(--mc-red);
+  --color-mc-red-light: var(--mc-red-light);
+  --color-mc-red-dark: var(--mc-red-dark);
+  --color-mc-green: var(--mc-green);
+  --color-mc-green-light: var(--mc-green-light);
+  --color-mc-purple: var(--mc-purple);
+  --color-mc-purple-light: var(--mc-purple-light);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-family);
+  }
+
+  html {
+    font-size: var(--font-size);
+  }
+
+  h1 {
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+
+  h2 {
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+  }
+
+  h3 {
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.4;
+  }
+
+  h4 {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  label {
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  button {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.5;
+  }
+
+  input {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-normal);
+    line-height: 1.5;
+  }
+}

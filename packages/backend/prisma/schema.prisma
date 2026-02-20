@@ -1,0 +1,391 @@
+// ─── MediChain AI — Prisma Schema ────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  ADMIN
+  PATIENT
+  DOCTOR
+}
+
+enum RecordType {
+  LAB_REPORT
+  PRESCRIPTION
+  VISIT_NOTE
+  IMAGING
+  VACCINATION
+  DISCHARGE
+}
+
+enum VerificationStatus {
+  VERIFIED
+  PENDING
+  TAMPERED
+}
+
+enum AuthorRole {
+  DOCTOR
+  LAB
+  HOSPITAL
+}
+
+enum ConsentStatus {
+  PENDING
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum PrescriptionStatus {
+  DRAFT
+  ACTIVE
+  DISPENSED
+  EXPIRED
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  APPROVED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum VisitType {
+  IN_PERSON
+  TELEMEDICINE
+}
+
+enum AuditAction {
+  ACCESS_GRANTED
+  ACCESS_REVOKED
+  RECORD_CREATED
+  RECORD_UPDATED
+  PRESCRIPTION_ISSUED
+  PRESCRIPTION_DISPENSED
+  EMERGENCY_ACCESS
+  LOGIN
+  LOGOUT
+  SETTINGS_CHANGED
+}
+
+enum ActorRole {
+  PATIENT
+  DOCTOR
+  SYSTEM
+  EMERGENCY
+}
+
+enum UrgencyFlag {
+  ROUTINE
+  FOLLOW_UP
+  URGENT
+}
+
+enum DoctorNoteType {
+  VISIT_NOTE
+  PRESCRIPTION
+  REFERRAL
+}
+
+enum DoctorNoteStatus {
+  DRAFT
+  PUBLISHED
+}
+
+// ─── Models ──────────────────────────────────────────────────────────────────
+
+model User {
+  id            String   @id @default(uuid())
+  name          String
+  email         String   @unique
+  passwordHash  String
+  role          UserRole @default(PATIENT)
+  walletAddress String?  @unique
+  avatarUrl     String?
+  emailVerified Boolean  @default(false)
+  refreshToken  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  patient Patient?
+  doctor  Doctor?
+
+  auditLogs AuditLog[]
+
+  @@map("users")
+}
+
+model Patient {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  dateOfBirth DateTime
+  bloodGroup  String
+  allergies   String[] @default([])
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  medicalRecords   MedicalRecord[]
+  accessRequests   AccessRequest[]   @relation("PatientAccessRequests")
+  prescriptions    Prescription[]    @relation("PatientPrescriptions")
+  appointments     Appointment[]     @relation("PatientAppointments")
+  emergencyAccess  EmergencyAccess[]
+  aiInsights       AIInsight[]
+  doctorPatients   DoctorPatient[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("patients")
+}
+
+model Doctor {
+  id             String @id @default(uuid())
+  userId         String @unique
+  specialization String
+  licenseNo      String @unique
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessRequests AccessRequest[] @relation("DoctorAccessRequests")
+  prescriptions  Prescription[]  @relation("DoctorPrescriptions")
+  appointments   Appointment[]   @relation("DoctorAppointments")
+  doctorNotes    DoctorNote[]
+  doctorPatients DoctorPatient[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("doctors")
+}
+
+model MedicalRecord {
+  id                 String             @id @default(uuid())
+  patientId          String
+  type               RecordType
+  title              String
+  date               DateTime
+  author             String
+  authorRole         AuthorRole
+  verificationStatus VerificationStatus @default(PENDING)
+  ipfsCid            String
+  txSignature        String
+  slot               Int
+  sha256Hash         String
+  tags               String[]           @default([])
+  encrypted          Boolean            @default(true)
+
+  patient  Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  versions RecordVersion[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([patientId])
+  @@index([type])
+  @@map("medical_records")
+}
+
+model RecordVersion {
+  id          String @id @default(uuid())
+  recordId    String
+  version     Int
+  date        DateTime
+  txSignature String
+  ipfsCid     String
+  label       String
+
+  record MedicalRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([recordId, version])
+  @@map("record_versions")
+}
+
+model AccessRequest {
+  id              String        @id @default(uuid())
+  patientId       String
+  doctorId        String
+  reason          String
+  fieldsRequested String[]
+  duration        String
+  status          ConsentStatus @default(PENDING)
+  scopes          String[]      @default(["read"])
+  pdaAddress      String?
+  previousTxHash  String?
+
+  patient Patient @relation("PatientAccessRequests", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  Doctor  @relation("DoctorAccessRequests", fields: [doctorId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@map("access_requests")
+}
+
+model Prescription {
+  id             String             @id @default(uuid())
+  prescriptionId String             @unique @default(cuid())
+  patientId      String
+  doctorId       String
+  date           DateTime
+  diagnosis      String
+  status         PrescriptionStatus @default(DRAFT)
+  txSignature    String?
+  pdaAddress     String?
+
+  patient     Patient      @relation("PatientPrescriptions", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor      Doctor       @relation("DoctorPrescriptions", fields: [doctorId], references: [id], onDelete: Cascade)
+  medications Medication[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@map("prescriptions")
+}
+
+model Medication {
+  id             String   @id @default(uuid())
+  prescriptionId String
+  name           String
+  dosage         String
+  frequency      String
+  duration       String
+  sideEffects    String[] @default([])
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+
+  @@map("medications")
+}
+
+model Appointment {
+  id        String            @id @default(uuid())
+  patientId String
+  doctorId  String
+  date      DateTime
+  time      String
+  status    AppointmentStatus @default(REQUESTED)
+  visitType VisitType         @default(IN_PERSON)
+
+  patient Patient @relation("PatientAppointments", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  Doctor  @relation("DoctorAppointments", fields: [doctorId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@map("appointments")
+}
+
+model AuditLog {
+  id          String      @id @default(uuid())
+  userId      String?
+  action      AuditAction
+  actor       String
+  actorRole   ActorRole
+  txSignature String?
+  details     String
+  slot        Int?
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@map("audit_logs")
+}
+
+model EmergencyAccess {
+  id          String  @id @default(uuid())
+  patientId   String
+  qrToken     String  @unique
+  isActive    Boolean @default(true)
+  accessedBy  String?
+  txSignature String?
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([patientId])
+  @@index([qrToken])
+  @@map("emergency_access")
+}
+
+model AIInsight {
+  id              String   @id @default(uuid())
+  patientId       String
+  title           String
+  summary         String
+  confidence      Float
+  modelVersion    String
+  topFeatures     String[]
+  shortExplain    String
+  detailedExplain String
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([patientId])
+  @@map("ai_insights")
+}
+
+model DoctorPatient {
+  id               String        @id @default(uuid())
+  doctorId         String
+  patientId        String
+  primaryCondition String?
+  consentStatus    ConsentStatus @default(PENDING)
+  consentExpiry    DateTime?
+  consentScopes    String[]      @default([])
+  urgencyFlag      UrgencyFlag   @default(ROUTINE)
+  todaySlot        String?
+  visitType        VisitType?
+
+  doctor  Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([doctorId, patientId])
+  @@map("doctor_patients")
+}
+
+model DoctorNote {
+  id          String           @id @default(uuid())
+  doctorId    String
+  patientId   String
+  type        DoctorNoteType
+  title       String
+  date        DateTime
+  status      DoctorNoteStatus @default(DRAFT)
+  content     String?
+  txSignature String?
+  ipfsCid     String?
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([doctorId])
+  @@index([patientId])
+  @@map("doctor_notes")
+}
