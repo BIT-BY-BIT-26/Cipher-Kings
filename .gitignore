@@ -38,3 +38,57 @@ coverage
 *.tsbuildinfo
 .eslintcache
 .cache
+__pycache__
+*.pem
+
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Packaging / test artifacts
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Logs and runtime files
+*.log
+*.pid
+
+# Environment files
+.env
+.env.*
+
+# Notebook and editor artifacts
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# Local tool state
+.gradio/
+.zencoder/
+.zenflow/
+
+# ML training outputs and model binaries
+/models/checkpoints/checkpoint-12500/*
+/models/checkpoints/checkpoint-10000/*
+/models/checkpoint
+src/models/checkpoints/
+packages/medicalPredictor/models/checkpoints/
+packages/medicalPredictor/src/models/checkpoints/
+*.safetensors
+*.pt
+*.pth
+*.bin
