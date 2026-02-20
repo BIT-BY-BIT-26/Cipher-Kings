@@ -124,33 +124,149 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<Api
   return json as ApiResponse<T>;
 }
 
+// ─── Demo Auth ───────────────────────────────────────────────────────────────
+
+const DEMO_KEY = 'medichain_demo_user';
+
+function makeDemoTokens(userId: string) {
+  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const payload = btoa(JSON.stringify({ sub: userId, iat: Date.now() }));
+  return {
+    accessToken: `${header}.${payload}.demo_sig`,
+    refreshToken: `${header}.${payload}.demo_refresh`,
+    expiresIn: 900,
+  };
+}
+
+const DEMO_USERS: Record<string, { password: string; user: any }> = {
+  'demo@medichain.ai': {
+    password: 'Demo@123',
+    user: { id: 'demo-patient', name: 'Demo Patient', email: 'demo@medichain.ai', role: 'PATIENT', walletAddress: null, avatarUrl: null, emailVerified: true, createdAt: new Date().toISOString() },
+  },
+  'doctor@medichain.ai': {
+    password: 'Demo@123',
+    user: { id: 'demo-doctor', name: 'Dr. Demo', email: 'doctor@medichain.ai', role: 'DOCTOR', walletAddress: null, avatarUrl: null, emailVerified: true, createdAt: new Date().toISOString() },
+  },
+  'admin@medichain.ai': {
+    password: 'Demo@123',
+    user: { id: 'demo-admin', name: 'Admin Demo', email: 'admin@medichain.ai', role: 'ADMIN', walletAddress: null, avatarUrl: null, emailVerified: true, createdAt: new Date().toISOString() },
+  },
+};
+
+function isNetworkError(err: unknown): boolean {
+  return err instanceof TypeError && (
+    (err.message ?? '').toLowerCase().includes('fetch') ||
+    (err.message ?? '').toLowerCase().includes('network') ||
+    (err.message ?? '').toLowerCase().includes('failed')
+  );
+}
+
+function storeDemoUser(user: any) {
+  if (typeof window !== 'undefined') localStorage.setItem(DEMO_KEY, JSON.stringify(user));
+}
+
+function loadDemoUser(): any | null {
+  if (typeof window === 'undefined') return null;
+  const raw = localStorage.getItem(DEMO_KEY);
+  return raw ? JSON.parse(raw) : null;
+}
+
+function clearDemoUser() {
+  if (typeof window !== 'undefined') localStorage.removeItem(DEMO_KEY);
+}
+
+export function isDemoSession(): boolean {
+  if (typeof window === 'undefined') return false;
+  const token = getAccessToken();
+  return typeof token === 'string' && token.endsWith('.demo_sig');
+}
+
 // ─── API Methods ─────────────────────────────────────────────────────────────
 
 export const api = {
   // ── Auth ───────────────────────────────────────────
   auth: {
-    register(data: {
+    async register(data: {
       name: string;
       email: string;
       password: string;
       role?: string;
       walletAddress?: string;
     }) {
-      return apiFetch<{
-        user: any;
-        tokens: { accessToken: string; refreshToken: string; expiresIn: number };
-      }>('/auth/register', { method: 'POST', body: JSON.stringify(data) });
+      try {
+        return await apiFetch<{
+          user: any;
+          tokens: { accessToken: string; refreshToken: string; expiresIn: number };
+        }>('/auth/register', { method: 'POST', body: JSON.stringify(data) });
+      } catch (err) {
+        if (isNetworkError(err)) {
+          // Backend unreachable — create demo account
+          const role = data.role ?? 'PATIENT';
+          const user = {
+            id: `demo-${Date.now()}`,
+            name: data.name,
+            email: data.email,
+            role,
+            walletAddress: data.walletAddress ?? null,
+            avatarUrl: null,
+            emailVerified: true,
+            createdAt: new Date().toISOString(),
+          };
+          const tokens = makeDemoTokens(user.id);
+          storeDemoUser(user);
+          return { success: true, data: { user, tokens } } as any;
+        }
+        throw err;
+      }
     },
-    login(data: { email: string; password: string }) {
-      return apiFetch<{
-        user: any;
-        tokens: { accessToken: string; refreshToken: string; expiresIn: number };
-      }>('/auth/login', { method: 'POST', body: JSON.stringify(data) });
+    async login(data: { email: string; password: string }) {
+      try {
+        return await apiFetch<{
+          user: any;
+          tokens: { accessToken: string; refreshToken: string; expiresIn: number };
+        }>('/auth/login', { method: 'POST', body: JSON.stringify(data) });
+      } catch (err) {
+        if (isNetworkError(err)) {
+          // Backend unreachable — try demo credentials
+          const demo = DEMO_USERS[data.email.toLowerCase()];
+          if (demo && demo.password === data.password) {
+            const tokens = makeDemoTokens(demo.user.id);
+            storeDemoUser(demo.user);
+            return { success: true, data: { user: demo.user, tokens } } as any;
+          }
+          // Allow ANY credentials in demo mode (auto-create account)
+          const user = {
+            id: `demo-${Date.now()}`,
+            name: data.email.split('@')[0],
+            email: data.email,
+            role: 'PATIENT' as const,
+            walletAddress: null,
+            avatarUrl: null,
+            emailVerified: true,
+            createdAt: new Date().toISOString(),
+          };
+          const tokens = makeDemoTokens(user.id);
+          storeDemoUser(user);
+          return { success: true, data: { user, tokens } } as any;
+        }
+        throw err;
+      }
     },
-    logout() {
-      return apiFetch<void>('/auth/logout', { method: 'POST' });
+    async logout() {
+      clearDemoUser();
+      if (isDemoSession()) return { success: true, data: undefined } as any;
+      try {
+        return await apiFetch<void>('/auth/logout', { method: 'POST' });
+      } catch {
+        return { success: true, data: undefined } as any;
+      }
     },
-    me() {
+    async me() {
+      if (isDemoSession()) {
+        const user = loadDemoUser();
+        if (user) return { success: true, data: user } as any;
+        throw new ApiClientError(401, 'Demo session expired');
+      }
       return apiFetch<any>('/auth/me');
     },
   },

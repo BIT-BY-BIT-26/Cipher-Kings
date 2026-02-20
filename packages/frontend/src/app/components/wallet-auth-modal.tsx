@@ -1,8 +1,51 @@
 'use client';
 
-import { Wallet, Mail, ArrowRight, Shield, X, Loader2, CheckCircle } from 'lucide-react';
+import { Wallet, Mail, ArrowRight, Shield, X, Loader2, CheckCircle, FlaskConical } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../providers/auth-provider';
+
+// ─── Demo quick-fill ─────────────────────────────────────────────────────────
+
+const DEMO_ACCOUNTS = [
+  { label: 'Patient', email: 'demo@medichain.ai', password: 'Demo@123', name: 'Demo Patient' },
+  { label: 'Doctor', email: 'doctor@medichain.ai', password: 'Demo@123', name: 'Dr. Demo' },
+  { label: 'Admin', email: 'admin@medichain.ai', password: 'Demo@123', name: 'Admin Demo' },
+];
+
+interface DemoFillProps {
+  onFill: (email: string, password: string, name: string) => void;
+}
+
+function DemoFill({ onFill }: DemoFillProps) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="border border-amber-400/30 rounded-xl bg-amber-400/5">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="w-full flex items-center gap-2 px-3 py-2 text-xs text-amber-500 hover:text-amber-400 transition-colors"
+      >
+        <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+        <span className="flex-1 text-left">Demo accounts — backend offline? Use these</span>
+        <span className="text-[10px]">{open ? '▲' : '▼'}</span>
+      </button>
+      {open && (
+        <div className="flex gap-2 px-3 pb-3">
+          {DEMO_ACCOUNTS.map(a => (
+            <button
+              key={a.email}
+              type="button"
+              onClick={() => { onFill(a.email, a.password, a.name); setOpen(false); }}
+              className="flex-1 text-[11px] bg-amber-400/10 hover:bg-amber-400/20 text-amber-500 rounded-lg py-1.5 transition-colors"
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface WalletAuthModalProps {
   open: boolean;
@@ -10,7 +53,7 @@ interface WalletAuthModalProps {
   onSuccess?: () => void;
 }
 
-type AuthStep = 'choose' | 'wallet-connecting' | 'wallet-signing' | 'email-input' | 'email-otp' | 'success';
+type AuthStep = 'choose' | 'wallet-connecting' | 'wallet-signing' | 'wallet-complete' | 'email-input' | 'success';
 type AuthMode = 'login' | 'register';
 
 export function WalletAuthModal({ open, onClose, onSuccess }: WalletAuthModalProps) {
@@ -22,16 +65,31 @@ export function WalletAuthModal({ open, onClose, onSuccess }: WalletAuthModalPro
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [walletAddress, setWalletAddress] = useState('');
 
   if (!open) return null;
 
   const handleWalletConnect = () => {
     setStep('wallet-connecting');
-    setTimeout(() => setStep('wallet-signing'), 1500);
+    // Simulate wallet connection
     setTimeout(() => {
-      setStep('success');
-      setTimeout(() => onSuccess?.(), 1000);
+      // Fake a Solana public key
+      const fakeAddr = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
+      setWalletAddress(fakeAddr);
+      setStep('wallet-signing');
+    }, 1500);
+    // After signing animation, collect credentials to complete auth
+    setTimeout(() => {
+      setStep('wallet-complete');
     }, 3500);
+  };
+
+  const fillDemo = (demoEmail: string, demoPassword: string, demoName: string) => {
+    setEmail(demoEmail);
+    setPassword(demoPassword);
+    setName(demoName);
+    setError('');
+    if (authMode === 'register') setAuthMode('login');
   };
 
   const handleEmailAuth = async () => {
@@ -41,7 +99,7 @@ export function WalletAuthModal({ open, onClose, onSuccess }: WalletAuthModalPro
       if (authMode === 'login') {
         await login(email, password);
       } else {
-        await register({ name, email, password, role: 'PATIENT' });
+        await register({ name, email, password, role: 'PATIENT', walletAddress: walletAddress || undefined });
       }
       setStep('success');
       setTimeout(() => onSuccess?.(), 1000);
@@ -136,6 +194,66 @@ export function WalletAuthModal({ open, onClose, onSuccess }: WalletAuthModalPro
             </div>
           )}
 
+          {step === 'wallet-complete' && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#AB9FF2]/10 border border-[#AB9FF2]/30">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#AB9FF2] to-[#7C3AED] flex items-center justify-center shrink-0">
+                  <Wallet className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <p className="text-xs text-foreground font-medium">Wallet connected</p>
+                  <p className="text-[11px] text-muted-foreground font-mono">{walletAddress.slice(0, 8)}…{walletAddress.slice(-6)}</p>
+                </div>
+              </div>
+              <h3 className="text-center text-foreground">{authMode === 'login' ? 'Complete Sign In' : 'Create Account'}</h3>
+              <p className="text-center text-sm text-muted-foreground">
+                {authMode === 'login' ? 'Enter your credentials to finish' : 'Link an email to your wallet'}
+              </p>
+              {error && <p className="text-sm text-[var(--mc-red)] text-center">{error}</p>}
+              {authMode === 'register' && (
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Full name"
+                  className="w-full px-4 py-3 rounded-xl border border-border bg-[var(--input-background)] focus:border-[var(--mc-blue)] focus:ring-2 focus:ring-[var(--mc-blue)]/20 outline-none transition-all"
+                  aria-label="Full name"
+                />
+              )}
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="your@email.com"
+                className="w-full px-4 py-3 rounded-xl border border-border bg-[var(--input-background)] focus:border-[var(--mc-blue)] focus:ring-2 focus:ring-[var(--mc-blue)]/20 outline-none transition-all"
+                aria-label="Email address"
+              />
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                className="w-full px-4 py-3 rounded-xl border border-border bg-[var(--input-background)] focus:border-[var(--mc-blue)] focus:ring-2 focus:ring-[var(--mc-blue)]/20 outline-none transition-all"
+                aria-label="Password"
+              />
+              <DemoFill onFill={fillDemo} />
+              <button
+                onClick={handleEmailAuth}
+                disabled={!email.includes('@') || password.length < 6 || loading}
+                className="w-full bg-[var(--mc-blue)] text-white rounded-xl py-3 hover:bg-[var(--mc-blue-dark)] disabled:opacity-40 transition-colors flex items-center justify-center gap-2"
+              >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {authMode === 'login' ? 'Sign In' : 'Create Account'}
+              </button>
+              <button
+                onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setError(''); }}
+                className="w-full text-sm text-[var(--mc-blue)] hover:underline transition-colors"
+              >
+                {authMode === 'login' ? "Don't have an account? Register" : 'Already have an account? Sign In'}
+              </button>
+            </div>
+          )}
+
           {step === 'email-input' && (
             <div className="space-y-4">
               <h3 className="text-center text-foreground">{authMode === 'login' ? 'Sign In' : 'Create Account'}</h3>
@@ -169,6 +287,7 @@ export function WalletAuthModal({ open, onClose, onSuccess }: WalletAuthModalPro
                 className="w-full px-4 py-3 rounded-xl border border-border bg-[var(--input-background)] focus:border-[var(--mc-blue)] focus:ring-2 focus:ring-[var(--mc-blue)]/20 outline-none transition-all"
                 aria-label="Password"
               />
+              <DemoFill onFill={fillDemo} />
               <button
                 onClick={handleEmailAuth}
                 disabled={!email.includes('@') || password.length < 6 || loading}

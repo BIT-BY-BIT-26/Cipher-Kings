@@ -37,6 +37,14 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function isNetworkErr(err: unknown): boolean {
+  return err instanceof TypeError && (
+    (err.message ?? '').toLowerCase().includes('fetch') ||
+    (err.message ?? '').toLowerCase().includes('network') ||
+    (err.message ?? '').toLowerCase().includes('failed')
+  );
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,13 +57,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const res = await api.auth.me();
-      // The /me endpoint returns the JWT payload, fetch full user via user mapping
       if (res.data) {
         setUser(res.data as AuthUser);
       }
-    } catch {
-      setUser(null);
-      clearTokens();
+    } catch (err) {
+      if (isNetworkErr(err)) {
+        // Backend unreachable — keep tokens intact, just leave user as null
+        setUser(null);
+      } else {
+        // Auth error (401/403) — tokens are invalid, clear them
+        setUser(null);
+        clearTokens();
+      }
     }
   }, []);
 
